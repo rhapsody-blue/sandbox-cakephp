@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Entity\Task;
-use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Http\Response;
 use Cake\Validation\Validation;
 
@@ -107,9 +106,9 @@ class TasksController extends AppController
      * DELETE /tasks/{id}
      *
      * @param string $id Task ID.
-     * @return \Cake\Http\Response
+     * @return \Cake\Http\Response|null
      */
-    public function delete(string $id): Response
+    public function delete(string $id): ?Response
     {
         $task = $this->findTask($id);
         if ($task === null) {
@@ -134,11 +133,9 @@ class TasksController extends AppController
             return null;
         }
 
-        try {
-            return $this->Tasks->get($id);
-        } catch (RecordNotFoundException) {
-            return null;
-        }
+        $task = $this->Tasks->find()->where([$this->Tasks->aliasField('id') => $id])->first();
+
+        return $task instanceof Task ? $task : null;
     }
 
     /**

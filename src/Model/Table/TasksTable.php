@@ -14,9 +14,8 @@ use Cake\Validation\Validator;
 
 /**
  * @method \App\Model\Entity\Task newEmptyEntity()
- * @method \App\Model\Entity\Task newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\Task get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
- * @method \App\Model\Entity\Task patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
+ * @method \App\Model\Entity\Task newEntity(array<mixed> $data, array<string, mixed> $options = [])
+ * @method \App\Model\Entity\Task patchEntity(\Cake\Datasource\EntityInterface $entity, array<mixed> $data, array<string, mixed> $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class TasksTable extends Table
@@ -91,8 +90,8 @@ class TasksTable extends Table
     /**
      * Newest tasks first.
      *
-     * @param \Cake\ORM\Query\SelectQuery $query The query.
-     * @return \Cake\ORM\Query\SelectQuery
+     * @param \Cake\ORM\Query\SelectQuery<\App\Model\Entity\Task> $query The query.
+     * @return \Cake\ORM\Query\SelectQuery<\App\Model\Entity\Task>
      */
     public function findNewestFirst(SelectQuery $query): SelectQuery
     {

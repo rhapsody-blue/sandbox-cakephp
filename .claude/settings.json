@@ -6,6 +6,7 @@
       "Bash(docker compose run --rm app composer test *)",
       "Bash(docker compose run --rm app composer cs-check *)",
       "Bash(docker compose run --rm app composer cs-fix *)",
+      "Bash(docker compose run --rm app composer stan *)",
       "Bash(docker compose run --rm app bin/cake migrations *)",
       "Bash(docker compose ps *)",
       "Bash(docker compose logs *)",

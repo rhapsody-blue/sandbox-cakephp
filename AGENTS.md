@@ -69,9 +69,13 @@ Out of scope for this sandbox: authentication and authorization, structured (JSO
 
 ## Testing
 
-- PHPUnit with CakePHP's `IntegrationTestTrait` for request-level tests (`tests/TestCase/`). Run with `docker compose run --rm app composer test`.
+- PHPUnit (`tests/TestCase/`), run with `docker compose run --rm app composer test`. `tests/bootstrap.php` applies the migrations to the test database and fixes the current time (`Chronos::setTestNow()`), so rows created in one test share the same `created` value unless a test sets it.
+- `app.Tasks` (`tests/Fixture/TasksFixture.php`) has no records; it only empties the `tasks` table between tests. Create rows with `App\Test\Factory\TaskFactory::create([...])`, which bypasses mass-assignment protection so tests can set `created` or `priority`.
+- `TasksControllerTest` uses `IntegrationTestTrait` and mirrors `sandbox-rails-hotwire`'s `spec/requests/tasks_spec.rb`. Differences: a POST without parameters is a 422 validation error here (Rails answers 400), and HTML form method override (`_method`) and CSRF are tested explicitly. Call `enableCsrfToken()` for POST/PATCH/DELETE.
+- `ErrorControllerTest` sets `debug` to `false` to see the app's error pages. `Application::bootstrap()` installs a new table locator for every request, so `getMockForModel()` does not reach the controller; to simulate a failure, throw from a global `Model.beforeFind` listener instead.
 
 ## Code quality
 
-- PHP_CodeSniffer with the CakePHP standard (`phpcs.xml`): `composer cs-check` / `composer cs-fix`. `composer check` runs PHPUnit and `cs-check`. `composer audit` checks for vulnerable packages.
-- New code must pass `composer check` with no violations.
+- PHP_CodeSniffer with the CakePHP standard (`phpcs.xml`, checks `src/` and `tests/`): `composer cs-check` / `composer cs-fix`.
+- PHPStan level 8 on `src/` (`phpstan.neon`): `composer stan`. Give generic Cake classes their types in PHPDoc (`@extends \Cake\View\Helper<\App\View\AppView>`, `SelectQuery<\App\Model\Entity\Task>`).
+- `composer check` runs PHPUnit, `cs-check`, `stan`, and `composer audit`. New code must pass it with no errors.

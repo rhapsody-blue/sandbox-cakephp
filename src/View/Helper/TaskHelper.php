@@ -10,6 +10,8 @@ use Cake\View\Helper;
 
 /**
  * Task-specific view helpers: status badges, status options, and field errors.
+ *
+ * @extends \Cake\View\Helper<\App\View\AppView>
  */
 class TaskHelper extends Helper
 {

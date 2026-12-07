@@ -10,6 +10,8 @@ use Cake\View\Helper;
  * (itself adapted from the shadcn/ui components of sandbox-nextjs). There is
  * no tailwind-merge here, so callers add only classes that do not conflict
  * with these (pick a variant/size instead).
+ *
+ * @extends \Cake\View\Helper<\App\View\AppView>
  */
 class UiHelper extends Helper
 {

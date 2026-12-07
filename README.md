@@ -65,19 +65,32 @@ docker compose up
 
 ## Testing
 
-Run PHPUnit against the test database:
+Run PHPUnit against the test database (`sandbox_cakephp_test`; the migrations are applied automatically):
 
 ```sh
 docker compose run --rm app composer test
 ```
 
-Arguments are passed to `phpunit`, for example to run one file:
+Arguments are passed to `phpunit`, for example to run one file or one test:
 
 ```sh
-docker compose run --rm app composer test -- tests/TestCase/Controller/HealthControllerTest.php
+docker compose run --rm app composer test -- tests/TestCase/Controller/TasksControllerTest.php
+docker compose run --rm app composer test -- --filter testDeleteDeletesTaskAndRedirectsWith303
 ```
 
+| Layer | Location |
+| --- | --- |
+| Model (validation, normalization, constraints) | `tests/TestCase/Model/` |
+| Request (pages, forms, status codes) | `tests/TestCase/Controller/TasksControllerTest.php` |
+| Error pages | `tests/TestCase/Controller/ErrorControllerTest.php` |
+
 ## Code Quality
+
+Run everything at once: PHPUnit, PHP_CodeSniffer, PHPStan, and the Composer vulnerability audit:
+
+```sh
+docker compose run --rm app composer check
+```
 
 Run PHP_CodeSniffer (CakePHP coding standard):
 
@@ -91,10 +104,10 @@ Fix the violations it can fix automatically:
 docker compose run --rm app composer cs-fix
 ```
 
-Run the tests and the coding standard check together:
+Run PHPStan (level 8):
 
 ```sh
-docker compose run --rm app composer check
+docker compose run --rm app composer stan
 ```
 
 Check the Composer packages for known vulnerabilities:
