@@ -24,7 +24,9 @@ use Cake\Error\Middleware\ErrorHandlerMiddleware;
 use Cake\Event\EventManagerInterface;
 use Cake\Http\BaseApplication;
 use Cake\Http\Middleware\BodyParserMiddleware;
+use Cake\Http\Middleware\CspMiddleware;
 use Cake\Http\Middleware\CsrfProtectionMiddleware;
+use Cake\Http\Middleware\SecurityHeadersMiddleware;
 use Cake\Http\MiddlewareQueue;
 use Cake\ORM\Locator\TableLocator;
 use Cake\Routing\Middleware\AssetMiddleware;
@@ -64,6 +66,15 @@ class Application extends BaseApplication
     public function middleware(MiddlewareQueue $middlewareQueue): MiddlewareQueue
     {
         $middlewareQueue
+            // Security headers and the Content Security Policy come first, so
+            // error pages rendered by ErrorHandlerMiddleware get them too and
+            // see the request with the CSP nonces.
+            ->add($this->securityHeadersMiddleware())
+            ->add(new CspMiddleware(static::contentSecurityPolicy(), [
+                'scriptNonce' => true,
+                'styleNonce' => true,
+            ]))
+
             // Catch any exceptions in the lower layers,
             // and make an error page/response
             ->add(new ErrorHandlerMiddleware(Configure::read('Error'), $this))
@@ -96,6 +107,50 @@ class Application extends BaseApplication
             ]));
 
         return $middlewareQueue;
+    }
+
+    /**
+     * Strict Content Security Policy: same-origin resources only, with nonces
+     * for <script> and <link rel="stylesheet"> (HtmlHelper adds them). Never
+     * add inline scripts, inline event handlers, or style="" attributes.
+     *
+     * In debug mode the app may frame itself, because DebugKit shows its
+     * toolbar in a same-origin iframe.
+     *
+     * @return array<string, mixed> paragonie/csp-builder configuration.
+     */
+    public static function contentSecurityPolicy(): array
+    {
+        $debug = (bool)Configure::read('debug');
+
+        return [
+            'default-src' => ['self' => true],
+            'script-src' => ['self' => true],
+            'style-src' => ['self' => true],
+            'img-src' => ['self' => true, 'data' => true],
+            'font-src' => ['self' => true],
+            'connect-src' => ['self' => true],
+            'object-src' => [],
+            'base-uri' => ['self' => true],
+            'form-action' => ['self' => true],
+            'frame-ancestors' => $debug ? ['self' => true] : [],
+        ];
+    }
+
+    /**
+     * @return \Cake\Http\Middleware\SecurityHeadersMiddleware
+     */
+    protected function securityHeadersMiddleware(): SecurityHeadersMiddleware
+    {
+        $frameOptions = Configure::read('debug')
+            ? SecurityHeadersMiddleware::SAMEORIGIN
+            : SecurityHeadersMiddleware::DENY;
+
+        return (new SecurityHeadersMiddleware())
+            ->noSniff()
+            ->setXFrameOptions($frameOptions)
+            ->setReferrerPolicy(SecurityHeadersMiddleware::STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
+            ->setCrossDomainPolicy(SecurityHeadersMiddleware::NONE);
     }
 
     /**

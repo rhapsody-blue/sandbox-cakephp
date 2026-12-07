@@ -13,6 +13,7 @@ Out of scope for this sandbox: authentication and authorization, structured (JSO
 ## Runtime and dependencies
 
 - PHP 8.5 and CakePHP 5.4 (the `cakephp/app` skeleton). The host PHP is not used: run everything through Docker Compose (`docker compose run --rm app ...`).
+- Extra packages beyond the skeleton: `paragonie/csp-builder` (required by `CspMiddleware`) and, for development, `phpstan/phpstan`.
 - Composer packages are installed into the `vendor` named volume. After editing `composer.json`, run `docker compose run --rm app composer install`.
 - `Dockerfile.dev` is the development and test image: `php:8.5-cli` with `intl`, `pdo_pgsql`, and `zip`, Composer, and the Tailwind CSS standalone CLI (version pinned in `TAILWINDCSS_VERSION`).
 - The `app` service runs `bin/setup`: `composer install`, `bin/cake migrations migrate`, a one-off Tailwind build, then `exec bin/cake server -H 0.0.0.0 -p 8765` (PHP's built-in server). `bin/setup --skip-server` stops before the server.
@@ -58,6 +59,15 @@ Out of scope for this sandbox: authentication and authorization, structured (JSO
 - Tailwind CSS v4 through the standalone CLI. `resources/css/app.css` holds the theme tokens copied from `sandbox-rails-hotwire` (originally `sandbox-nextjs/app/globals.css`). Tailwind finds the classes by scanning the non-ignored files, including `templates/` and `src/View/Helper/`.
 - There is no tailwind-merge. Do not pass classes that conflict with a helper's defaults (e.g. a second `text-*` or `px-*`); add a variant or size to `UiHelper` instead.
 - Use system fonts (no web fonts) and inline SVG icons. The skeleton's CSS, fonts, and images were removed.
+
+## Security
+
+- `src/Application.php` adds `SecurityHeadersMiddleware` and `CspMiddleware` (`paragonie/csp-builder`) at the front of the middleware queue, before `ErrorHandlerMiddleware`, so error pages also get the headers and are rendered with the request that carries the nonces.
+- The Content Security Policy (`Application::contentSecurityPolicy()`) allows same-origin resources only, with a fresh nonce per request for `script-src` and `style-src`; `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. HtmlHelper's `script()` and `css()` add the nonces automatically, and DebugKit adds them to its toolbar script.
+- Never add inline `<script>`, inline event handlers (`onclick=""`), or `style=""` attributes. Put behavior in a file under `webroot/js/` and styling in Tailwind classes. This is why FormHelper's `autoSetCustomValidity` is off and `postLink()`/`confirm` are not used. `SecurityHeadersTest` checks the rendered form for inline scripts, handlers, and styles.
+- Framing: with `debug` off, `frame-ancestors 'none'` and `X-Frame-Options: deny`. With `debug` on, both allow the same origin, because DebugKit shows its toolbar in a same-origin iframe.
+- Other headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Permitted-Cross-Domain-Policies: none`.
+- CSRF protection is the skeleton's `CsrfProtectionMiddleware` (cookie-based token, `httponly`). FormHelper adds the token to every form, including the delete buttons; a request without it fails with 403.
 
 ## Database
 

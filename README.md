@@ -1,6 +1,10 @@
 # sandbox-cakephp
 
-Task management application built with CakePHP 5, Tailwind CSS, and PostgreSQL. It has the same CRUD features and roughly the same UI as `sandbox-rails-hotwire`, `sandbox-rails-vuejs-inertia`, `sandbox-nextjs`, and `sandbox-bun-hono-react-router`.
+Task management application built with CakePHP 5, Tailwind CSS, and PostgreSQL. It has the same CRUD features and roughly the same UI as `sandbox-rails-hotwire`, `sandbox-rails-vuejs-inertia`, `sandbox-nextjs`, and `sandbox-bun-hono-react-router`: list, create, view, edit, and delete tasks, with a confirmation dialog for deletes.
+
+The pages are rendered on the server with CakePHP templates. Plain HTML forms submit the changes, and a small script (`webroot/js/confirm-dialog.js`) shows the delete confirmation. Responses carry a nonce-based Content Security Policy; see the Security section of `AGENTS.md`.
+
+Not included: authentication and authorization, structured (JSON) logging, E2E tests, Git hooks, a dev container, and a production Dockerfile.
 
 ## Requirements
 
@@ -83,6 +87,7 @@ docker compose run --rm app composer test -- --filter testDeleteDeletesTaskAndRe
 | Model (validation, normalization, constraints) | `tests/TestCase/Model/` |
 | Request (pages, forms, status codes) | `tests/TestCase/Controller/TasksControllerTest.php` |
 | Error pages | `tests/TestCase/Controller/ErrorControllerTest.php` |
+| Security headers and CSP | `tests/TestCase/SecurityHeadersTest.php` |
 
 ## Code Quality
 
