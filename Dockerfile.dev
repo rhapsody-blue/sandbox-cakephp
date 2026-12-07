@@ -1,0 +1,42 @@
+# syntax=docker/dockerfile:1
+
+# Development image used by the `app` and `css` Compose services.
+
+ARG PHP_VERSION=8.5
+FROM docker.io/library/php:${PHP_VERSION}-cli
+
+# Keep in sync with the Tailwind CSS version used by the other sandboxes.
+ARG TAILWINDCSS_VERSION=4.3.4
+ARG TARGETARCH
+
+WORKDIR /app
+
+# PHP extensions required by CakePHP (intl, mbstring is built in) and PostgreSQL
+# (pdo_pgsql), plus zip/unzip for Composer. git is needed by Composer for git
+# sources; the bind-mounted repository is owned by the host user, so mark it as
+# safe for the root user in the container.
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      curl git libicu-dev libpq-dev libzip-dev postgresql-client unzip && \
+    docker-php-ext-install -j"$(nproc)" intl pdo_pgsql zip && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives && \
+    git config --system --add safe.directory /app
+
+COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
+
+# Tailwind CSS standalone CLI (no Node.js needed).
+RUN case "${TARGETARCH}" in \
+      amd64) tailwind_arch=x64 ;; \
+      arm64) tailwind_arch=arm64 ;; \
+      *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac && \
+    curl -fsSL -o /usr/local/bin/tailwindcss \
+      "https://github.com/tailwindlabs/tailwindcss/releases/download/v${TAILWINDCSS_VERSION}/tailwindcss-linux-${tailwind_arch}" && \
+    chmod +x /usr/local/bin/tailwindcss
+
+# Vendor packages live in a named volume (see compose.yaml) so they survive rebuilds.
+ENV COMPOSER_CACHE_DIR=/tmp/composer-cache
+
+EXPOSE 8765
+
+CMD ["bin/cake", "server", "-H", "0.0.0.0", "-p", "8765"]

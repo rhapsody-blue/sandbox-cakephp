@@ -1,0 +1,25 @@
+#!/bin/sh
+# Prepares the development environment and starts the server.
+# Used as the `app` service command (see compose.yaml).
+# Usage: bin/setup [--skip-server]
+set -eu
+
+cd "$(dirname "$0")/.."
+
+echo "== Installing Composer packages =="
+# Also runs App\Console\Installer::postInstall, which creates config/app_local.php
+# (with a random security salt) on the first run.
+composer install --no-interaction
+
+echo "== Applying database migrations =="
+bin/cake migrations migrate
+
+echo "== Building CSS =="
+tailwindcss -i resources/css/app.css -o webroot/css/app.css
+
+if [ "${1:-}" = "--skip-server" ]; then
+  exit 0
+fi
+
+echo "== Starting the server on 0.0.0.0:8765 =="
+exec bin/cake server -H 0.0.0.0 -p 8765

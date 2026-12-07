@@ -1,0 +1,59 @@
+x-app-common: &app-common
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: sandbox-cakephp-dev
+  volumes:
+    - .:/app
+    - vendor:/app/vendor
+  environment:
+    DB_HOST: postgres
+    DB_USERNAME: user
+    DB_PASSWORD: password
+  stdin_open: true
+  tty: true
+
+services:
+  app:
+    <<: *app-common
+    container_name: sandbox-cakephp-app
+    ports:
+      # Host port 3004 avoids clashing with the other sandboxes (3000-3003);
+      # the PHP built-in server still listens on 8765 inside the container.
+      - "3004:8765"
+    # bin/setup installs Composer packages, applies migrations, then runs the server.
+    command: ["bin/setup"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Rebuilds webroot/css/app.css from resources/css/app.css on every change.
+  css:
+    <<: *app-common
+    container_name: sandbox-cakephp-css
+    command: ["tailwindcss", "-i", "resources/css/app.css", "-o", "webroot/css/app.css", "--watch=always"]
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: sandbox-cakephp-postgres
+    ports:
+      # Host port 5436 avoids clashing with the other sandboxes (5432-5435).
+      # Containers still connect to postgres:5432 over the Compose network.
+      - "5436:5432"
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: sandbox_cakephp_development
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d sandbox_cakephp_development"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Creates the test database on the first start (empty data volume).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  vendor:
+  postgres_data:
