@@ -51,34 +51,23 @@ return function (RouteBuilder $routes): void {
 
     $routes->scope('/', function (RouteBuilder $builder): void {
         /*
-         * Here, we are connecting '/' (base path) to a controller called 'Pages',
-         * its action called 'display', and we pass a param to select the view file
-         * to use (in this case, templates/Pages/home.php)...
+         * Task routes. The URLs match the other sandboxes instead of CakePHP's
+         * default /tasks/view/{id} style. HTML forms send PATCH and DELETE
+         * through FormHelper's hidden `_method` field. `/tasks/new` must come
+         * before `/tasks/{id}`.
          */
-        $builder->connect('/', ['controller' => 'Pages', 'action' => 'display', 'home']);
-
-        /*
-         * ...and connect the rest of 'Pages' controller's URLs.
-         */
-        $builder->connect('/pages/*', 'Pages::display');
+        $builder->connect('/', 'Tasks::index', ['_name' => 'tasks:index']);
+        $builder->get('/tasks/new', 'Tasks::add', 'tasks:new');
+        $builder->post('/tasks', 'Tasks::add', 'tasks:create');
+        $builder->get('/tasks/{id}', 'Tasks::view', 'tasks:view')->setPass(['id']);
+        $builder->get('/tasks/{id}/edit', 'Tasks::edit', 'tasks:edit')->setPass(['id']);
+        $builder->connect('/tasks/{id}', 'Tasks::edit', ['_name' => 'tasks:update'])
+            ->setMethods(['PATCH', 'PUT'])
+            ->setPass(['id']);
+        $builder->delete('/tasks/{id}', 'Tasks::delete', 'tasks:delete')->setPass(['id']);
 
         // Health check: 200 when the application boots (see HealthController).
         $builder->get('/up', ['controller' => 'Health', 'action' => 'show'], 'health');
-
-        /*
-         * Connect catchall routes for all controllers.
-         *
-         * The `fallbacks` method is a shortcut for
-         *
-         * ```
-         * $builder->connect('/{controller}', ['action' => 'index']);
-         * $builder->connect('/{controller}/{action}/*', []);
-         * ```
-         *
-         * It is NOT recommended to use fallback routes after your initial prototyping phase!
-         * See https://book.cakephp.org/5/en/development/routing.html#fallbacks-method for more information
-         */
-        $builder->fallbacks();
     });
 
     /*

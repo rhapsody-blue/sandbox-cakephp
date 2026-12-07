@@ -1,6 +1,6 @@
 # sandbox-cakephp
 
-Task management application built with CakePHP 5 and PostgreSQL. It is being built to have the same CRUD features and roughly the same UI as `sandbox-rails-hotwire`, `sandbox-rails-vuejs-inertia`, `sandbox-nextjs`, and `sandbox-bun-hono-react-router`.
+Task management application built with CakePHP 5, Tailwind CSS, and PostgreSQL. It has the same CRUD features and roughly the same UI as `sandbox-rails-hotwire`, `sandbox-rails-vuejs-inertia`, `sandbox-nextjs`, and `sandbox-bun-hono-react-router`.
 
 ## Requirements
 
@@ -17,6 +17,12 @@ docker compose up
 ```
 
 The application is available at <http://localhost:3004>. Inside the container the server listens on 8765; Compose publishes it on host port 3004 so it can run next to the other sandboxes on 3000-3003. The health check endpoint is <http://localhost:3004/up>.
+
+Load the sample tasks (skipped if they were already loaded; add `--force` to run the seed again):
+
+```sh
+docker compose run --rm app bin/cake seeds run Tasks
+```
 
 On the first run, Composer creates `config/app_local.php` (git-ignored) with a random security salt.
 
@@ -103,5 +109,5 @@ docker compose run --rm app composer audit
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection. Docker Compose sets them |
 | `DB_DATABASE`, `DB_TEST_DATABASE` | Database names. Default to `sandbox_cakephp_development` and `sandbox_cakephp_test` |
-| `DEBUG` | Debug mode. `config/app_local.php` turns it on unless `DEBUG=false` |
+| `DEBUG` | Debug mode. `config/app_local.php` turns it on unless `DEBUG=false`. With it off, the app's own error pages are shown instead of CakePHP's developer pages |
 | `SECURITY_SALT` | Overrides the security salt in `config/app_local.php` |
